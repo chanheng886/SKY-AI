@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Sky AI</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;700&family=Kantumruy+Pro&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --ink: #15213d;
+        --dim: #5d6a88;
+        --glass: #ffffff73;
+        --edge: #ffffffd9;
+        --blue: #3b82f6;
+      }
+      body {
+        font:
+          16px/1.5 Urbanist,
+          "Kantumruy Pro",
+          sans-serif;
+        color: var(--ink);
+        height: 100dvh;
+        display: flex;
+        justify-content: center;
+        background: #cfe6ff;
+      }
+      #app {
+        width: 100%;
+        max-width: 480px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background:
+          radial-gradient(circle at 0 18%, #ffd9cf 0, transparent 45%),
+          radial-gradient(circle at 100% 55%, #dccfff 0, transparent 50%),
+          linear-gradient(#e3f3ff, #c6e2ff);
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--blue);
+      }
+      .glass {
+        background: var(--glass);
+        border: 1px solid var(--edge);
+        border-radius: 22px;
+        backdrop-filter: blur(18px);
+        box-shadow: 0 8px 24px #5b7fc422;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: max(14px, env(safe-area-inset-top)) 18px 10px;
+      }
+      header b {
+        font-size: 20px;
+      }
+      .round {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        font-size: 20px;
+      }
+      #scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 8px 18px;
+      }
+
+      .hero {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 20px;
+      }
+      .hero h1 {
+        font-size: 26px;
+        line-height: 1.2;
+      }
+      .hero p {
+        color: var(--dim);
+      }
+      .bot {
+        width: 110px;
+        flex-shrink: 0;
+        animation: float 3s ease-in-out infinite alternate;
+      }
+      @keyframes float {
+        to {
+          transform: translateY(-8px);
+        }
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin: 14px 0 20px;
+      }
+      .cards button {
+        text-align: left;
+        padding: 16px;
+        min-height: 108px;
+      }
+      .cards span {
+        display: block;
+        font-size: 28px;
+        margin-bottom: 8px;
+      }
+      h2 {
+        font-size: 18px;
+        margin-bottom: 10px;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        width: 100%;
+        text-align: left;
+        padding: 12px 16px;
+        margin-bottom: 8px;
+      }
+      .row span:first-child {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+
+      .msg {
+        width: fit-content;
+        max-width: 85%;
+        padding: 11px 15px;
+        margin-bottom: 12px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .user {
+        margin-left: auto;
+        background: linear-gradient(135deg, #3b82f6, #7c6cf0);
+        color: #fff;
+      }
+      .orb {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: conic-gradient(#7dd3fc, #a78bfa, #fbcfe8, #7dd3fc);
+        filter: blur(3px);
+        animation: spin 1.2s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .bot,
+        .orb {
+          animation: none;
+        }
+      }
+
+      .bar {
+        display: flex;
+        gap: 8px;
+        margin: 8px 14px max(14px, env(safe-area-inset-bottom));
+        padding: 6px 6px 6px 18px;
+        border-radius: 30px;
+      }
+      #msg {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        background: none;
+        font: inherit;
+        color: var(--ink);
+      }
+      #send {
+        border: 0;
+        background: var(--blue);
+        color: #fff;
+      }
+      #send:disabled {
+        opacity: 0.4;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        <button class="round glass" id="home" aria-label="Home">⌂</button>
+        <b>Sky AI</b>
+        <button class="round glass" id="new" aria-label="New chat">＋</button>
+      </header>
+      <div id="scroll" aria-live="polite"></div>
+      <form class="bar glass" id="form">
+        <input
+          id="msg"
+          placeholder="Ask about the sky"
+          aria-label="Message"
+          maxlength="500"
+          autocomplete="off"
+        />
+        <button class="round" id="send" aria-label="Send">↑</button>
+      </form>
+    </div>
+
+    <template id="homeView">
+      <div class="hero glass">
+        <div>
+          <h1>Hello, I'm Sky</h1>
+          <p>Your friendly weather assistant</p>
+        </div>
+        <svg class="bot" viewBox="0 0 120 100" aria-hidden="true">
+          <g fill="#fff">
+            <circle cx="38" cy="55" r="26" />
+            <circle cx="66" cy="42" r="32" />
+            <circle cx="90" cy="60" r="22" />
+            <rect x="34" y="55" width="62" height="28" rx="14" />
+          </g>
+          <rect x="40" y="45" width="50" height="27" rx="13" fill="#1e2b52" />
+          <g fill="#7dd3fc">
+            <circle cx="54" cy="56" r="4" />
+            <circle cx="76" cy="56" r="4" />
+          </g>
+          <path
+            d="M57 64q8 6 16 0"
+            stroke="#7dd3fc"
+            stroke-width="3"
+            fill="none"
+            stroke-linecap="round"
+          />
+        </svg>
+      </div>
+      <div class="cards">
+        <button class="glass" data-q="Why does it rain?">
+          <span>🌧️</span>Why does it rain?
+        </button>
+        <button class="glass" data-q="What causes thunder?">
+          <span>⛈️</span>What causes thunder?
+        </button>
+        <button class="glass" data-q="How do rainbows form?">
+          <span>🌈</span>How do rainbows form?
+        </button>
+        <button class="glass" data-q="Why is the sky blue?">
+          <span>☀️</span>Why is the sky blue?
+        </button>
+      </div>
+      <h2>History</h2>
+    </template>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      let chats = [],
+        current = null,
+        busy = false;
+      try {
+        chats = JSON.parse(localStorage.getItem("skyChats")) || [];
+      } catch {}
+
+      function add(tag, cls, text, parent = $("scroll")) {
+        const el = document.createElement(tag);
+        el.className = cls;
+        el.textContent = text;
+        parent.appendChild(el);
+        return el;
+      }
+
+      function render() {
+        $("scroll").textContent = "";
+        if (!current) {
+          $("scroll").appendChild($("homeView").content.cloneNode(true));
+          document
+            .querySelectorAll("[data-q]")
+            .forEach((b) => (b.onclick = () => send(b.dataset.q)));
+          if (!chats.length) add("p", "", "Your chats will appear here.");
+          chats.forEach((c) => {
+            const row = add("button", "row glass", "");
+            add("span", "", c.title, row);
+            add("span", "", "→", row);
+            row.onclick = () => {
+              current = c;
+              render();
+            };
+          });
+        } else {
+          current.messages.forEach((m) =>
+            add(
+              "div",
+              "msg glass " + (m.role === "user" ? "user" : ""),
+              m.text,
+            ),
+          );
+          if (current.waiting)
+            add("div", "orb", "").setAttribute("aria-label", "Thinking");
+          $("scroll").scrollTop = $("scroll").scrollHeight;
+        }
+        $("send").disabled = busy;
+      }
+
+      async function send(text) {
+        if (!text || busy) return;
+        if (!current) chats.unshift((current = { title: text, messages: [] }));
+        const chat = current;
+        const history = chat.messages
+          .slice(-10)
+          .map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
+        chat.messages.push({ role: "user", text });
+        $("msg").value = "";
+        busy = chat.waiting = true;
+        render();
+        try {
+          const res = await fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: text, history }),
+          });
+          const data = await res.json();
+          if (!data.reply) throw new Error();
+          chat.messages.push({ role: "model", text: data.reply });
+        } catch {
+          chat.messages.pop();
+          if (!$("msg").value) $("msg").value = text;
+          alert("The message wasn't sent. Please try again.");
+        }
+        busy = false;
+        delete chat.waiting;
+        try {
+          localStorage.setItem("skyChats", JSON.stringify(chats.slice(0, 20)));
+        } catch {}
+        render();
+      }
+
+      $("form").onsubmit = (e) => {
+        e.preventDefault();
+        send($("msg").value.trim());
+      };
+      $("home").onclick = $("new").onclick = () => {
+        current = null;
+        render();
+      };
+      render();
+    </script>
+  </body>
+</html>
