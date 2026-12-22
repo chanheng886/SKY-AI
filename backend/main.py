@@ -6,9 +6,16 @@ from pydantic import BaseModel, Field
 from fastapi.responses import FileResponse
 from pathlib import Path
 import time
+from fastapi.middleware.cors import CORSMiddleware
 
 load_dotenv()
 app = FastAPI()
+app.add_middleware(
+  CORSMiddleware,
+  allow_origins=["*"],
+  allow_methods=["*"],
+  allow_headers=["*"]
+)
 
 
 api_key = os.getenv("GEMINI_API_KEY")
