@@ -313,6 +313,8 @@
         $("send").disabled = busy;
       }
 
+      const API = "https://sky-ai-omga.onrender.com";
+
       async function send(text) {
         if (!text || busy) return;
         if (!current) chats.unshift((current = { title: text, messages: [] }));
@@ -325,7 +327,7 @@
         busy = chat.waiting = true;
         render();
         try {
-          const res = await fetch("/chat", {
+          const res = await fetch(API + "/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ message: text, history }),
