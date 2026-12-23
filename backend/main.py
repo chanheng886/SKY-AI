@@ -24,7 +24,22 @@ url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generate
 system_text = "You are an proffestional weather reporter, don't answer if user asking else about weather, reply in at most 3 sentences"
 index_file =Path(__file__).resolve().parent.parent / "frontend" / "index.html"
 
-# print(json.dumps())
+weather_tool = {
+    "functionDeclarations" : {
+      "name" : "get_weather",
+      "description" : "Gets the weather for a requested city.",
+      "parameters" : {
+        "type" : "object",
+        "properties" : {
+          "city" : {
+            "type" : "string",
+            "description" : "The city or province, e.g. Phnom Penh or Banteay Meanchey"
+          }
+        },
+        "required" : ["city"]
+      }
+    }
+  }
 
 class ChatRequest(BaseModel):
   message: str = Field(max_length=200)
@@ -34,41 +49,46 @@ class ChatRequest(BaseModel):
 def home():
   return FileResponse(index_file)
 
-@app.post("/chat")
-def chat(request: ChatRequest):
-  body = {
-    "contents" : request.history + [{"role" : "user", "parts" : [{"text" : request.message}]}],
-    # SYSTEM_INSTRUCTION: Show about AI Behavior
-    "system_instruction" : {"parts" : [{"text" : system_text}]},
-    "functionDeclarations" : [
-      {"name" : "get_weather",
-       "description" : "Gets the current temperature for a given location",
-       "parameters" : {
-         "type" : "object",
-         "properties" : {
-           "location" : {
-             "type" : "string",
-             "description" : "The city name, e.g Phnom Penh"
-           },
-           "required" :["city"]
-         }
-       }
-       }
-    ]
-  }
-  response = requests.post(url, headers={"x-goog-api-key" : api_key}, json=body, timeout=60)
-  # print(json.dumps(response, indent=2))
-
+def ask_sky(body):
+  try:
+    response = requests.post(url, headers={"x-goog-api-key" : api_key}, json=body, timeout=10)
+  except requests.RequestException as e:
+    print("Sky network error: ", e)
+    raise HTTPException(status_code=502, detail="AI Service errors!")
   if response.status_code != 200:
     print(response.text)
-    raise HTTPException(status_code=502, detail="AI service error!")
+    raise HTTPException(status_code=502, detail="AI Service errors!")
+  return response.json()["candidates"][0]["content"]
 
-  parts =response.json()["candidates"][0]["content"]["parts"]
-  return{"reply" : "".join(p.get("text", "") for p in parts)}
+def run_function(call):
+  print("FUNCTION CALL: ", call["name"], call["args"])
+  try:
+    result = get_weather(**call["args"])
+  except requests.RequestException as e:
+    print("Weather function error: ", e)
+    result = {"Error: " : "Weather function error!"}
+  print("FUNCTION RESPONSE: ", result)
+  return{"functionResponse" : {"name" : call["name"], "id" : call["id"], "response" : result}}
 
-# testbody = {
-#   "contents" : {"role" : "user", "parts" : [{"text" : "Hello"}]}
-# }
 
-# test = requests.post(url, headers={"x-goog-api-key" : api_key}, json=testbody, timeout=60).json()
-# print(json.dumps(test))
+
+@app.post("/chat")
+def chat(request: ChatRequest):
+  contents = request.history + [{"role" : "user", "parts" : [{"text" : request.message}]}]
+  body = {
+    "contents" : contents,
+    # SYSTEM_INSTRUCTION: Show about AI Behavior
+    "system_instruction" : {"parts" : [{"text" : system_text}]},
+    "tools" : [weather_tool]
+  }
+
+  for _ in range(5):
+    message = ask_sky(body)
+    contents.append(message)
+    calls =[p["functionCall"] for p in message["parts"] if "functionCall" in p]
+
+    if not calls:
+      return {"reply" : "".join(p.get("text", "") for p in message["parts"])}
+
+    contents.append({"role" : "user", "parts" : [run_function(c) for c in calls]})
+  raise HTTPException(status_code=502, detail="Too many function calls")

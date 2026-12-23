@@ -17,7 +17,8 @@ def get_weather(city):
     params={
       "latitude" : place["latitude"],
       "longitude" : place["longitude"],
-      "current" : ["time", "wind_speed_10m", "temperature_2m"]
+      "current" : ["temperature_2m", "relative_humidity_2m", "wind_speed_10m"],
+      "timezone" : "auto"
     },
     timeout=10
   )
@@ -31,23 +32,19 @@ def get_weather(city):
 
 
 ## testing geo : finding city's name
-response = requests.get("https://geocoding-api.open-meteo.com/v1/search", params={"name" : "Phnom Penh", "count" : 1}, timeout=10)
-geo = response.json()
-place = geo["results"]
-print(place)
+# response = requests.get("https://geocoding-api.open-meteo.com/v1/search", params={"name" : "Phnom Penh", "count" : 1}, timeout=10)
+# geo = response.json()
+# place = geo["results"][0]
+# print(place)
 # testing weather: finding city's weather
-response = requests.get(
-  "https://api.open-meteo.com/v1/forecast",
-  params={
-    "latitude" : place["latitude"],
-    "longitude" : place["longitude"],
-    "current" : ["time", "interval", "temperature_2m", "wind_speed_10m"]
-    },
-  timeout=10
-  )
-weather = response.json()
-print(weather)
-
-# testing_api = "https://geocoding-api.open-meteo.com/v1/search"
-# response = requests.get(url=testing_api, params={"name" : "Phnom Penh", "count" : 1}).json()
-# print(json.dumps(response, indent=2))
+# response = requests.get(
+#   "https://api.open-meteo.com/v1/forecast",
+#   params={
+#     "latitude" : place["latitude"],
+#     "longitude" : place["longitude"],
+#     "current" : ["temperature_2m", "relative_humidity_2m", "wind_speed_10m"]
+#     },
+#   timeout=10
+#   )
+# weather = response.json()
+# print(weather["current"])
