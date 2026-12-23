@@ -3,7 +3,14 @@ import requests
 
 def get_weather(city):
   # First, we get city's name & its location
-  response = requests.get("https://geocoding-api.open-meteo.com/v1/search", params={"name" : city, "count" : 1}, timeout=10)
+  response = requests.get(
+    "https://geocoding-api.open-meteo.com/v1/search",
+    params={
+      "name" : city,
+      "count" : 1
+      },
+    timeout=10
+  )
   response.raise_for_status()
   geo = response.json()
 
