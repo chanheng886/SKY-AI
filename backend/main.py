@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from weather import get_weather
 from get_forcast import get_forcast
 from limiter import limit
+from safety import search_safety
 import json
 
 load_dotenv()
@@ -24,7 +25,8 @@ api_key = os.getenv("GEMINI_API_KEY")
 model = os.getenv("GEMINI_MODEL")
 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 header = {"x-goog-api-key" : api_key}
-system_text = "You are an proffestional weather reporter, don't answer if user asking else about weather, reply in at most 3 sentences"
+system_text = "You are a professional weather reporter. Answer questions about weather and weather safety, including floods, lightning and heat. For any safety question, call search_safety first and base your answer on its tips. Politely decline other topics. Reply in at most 3 sentences."
+
 index_file =Path(__file__).resolve().parent.parent / "frontend" / "index.html"
 
 weather_tool = {
@@ -61,7 +63,24 @@ forcast_tool = {
   }
 }
 
-functions ={"get_weather" : get_weather, "get_forcast" : get_forcast}
+safety_text_tool = {
+  "functionDeclarations" : {
+    "name" : "search_safety",
+    "description" : "Gets safety tips. Use for questions about what to do during a flood, lightning or heat.",
+    "parameters" : {
+      "type" : "object",
+      "properties" : {
+        "topic" : {
+          "type" : "string",
+          "description" : "flood, lightning or heat"
+        }
+      },
+      "required" : ["topic"]
+    }
+  }
+}
+
+functions ={"get_weather" : get_weather, "get_forcast" : get_forcast, "search_safety" : search_safety}
 
 class ChatRequest(BaseModel):
   # declare variable
@@ -102,7 +121,7 @@ def chat(request: ChatRequest):
     "contents" : contents,
     # SYSTEM_INSTRUCTION: Show about AI Behavior
     "system_instruction" : {"parts" : [{"text" : system_text}]},
-    "tools" : [weather_tool, forcast_tool]
+    "tools" : [weather_tool, forcast_tool, safety_text_tool]
   }
 
   for _ in range(5):
