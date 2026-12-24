@@ -22,6 +22,7 @@ app.add_middleware(
 api_key = os.getenv("GEMINI_API_KEY")
 model = os.getenv("GEMINI_MODEL")
 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+header = {"x-goog-api-key" : api_key}
 system_text = "You are an proffestional weather reporter, don't answer if user asking else about weather, reply in at most 3 sentences"
 index_file =Path(__file__).resolve().parent.parent / "frontend" / "index.html"
 
@@ -62,8 +63,9 @@ forcast_tool = {
 functions ={"get_weather" : get_weather, "get_forcast" : get_forcast}
 
 class ChatRequest(BaseModel):
-  message: str = Field(max_length=200)
-  history: list = Field(default=[], max_length=10)
+  # declare variable
+  message: str = Field(max_length=200) # decalre as string with max lenght = 200
+  history: list = Field(default=[], max_length=10) # decare as list with max length = 10
 
 @app.get("/")
 def home():
@@ -71,7 +73,7 @@ def home():
 
 def ask_sky(body):
   try:
-    response = requests.post(url, headers={"x-goog-api-key" : api_key}, json=body, timeout=60)
+    response = requests.post(url, headers = header, json = body, timeout=60)
   except requests.RequestException as e:
     print("Sky network error: ", e)
     raise HTTPException(status_code=502, detail="AI Service errors!")
@@ -80,6 +82,7 @@ def ask_sky(body):
     raise HTTPException(status_code=502, detail="AI Service errors!")
   return response.json()["candidates"][0]["content"]
 
+# This function is to call function from weather and forcast
 def run_function(call):
   print("FUNCTION CALL: ", call["name"], call["args"])
   try:
@@ -89,7 +92,6 @@ def run_function(call):
     result = {"Error: " : "Weather function error!"}
   print("FUNCTION RESPONSE: ", result)
   return{"functionResponse" : {"name" : call["name"], "id" : call["id"], "response" : result}}
-
 
 
 @app.post("/chat")
