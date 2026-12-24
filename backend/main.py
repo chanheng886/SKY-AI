@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse
 from pathlib import Path
 from fastapi.middleware.cors import CORSMiddleware
 from weather import get_weather
+from get_forcast import get_forcast
 import json
 
 load_dotenv()
@@ -41,6 +42,25 @@ weather_tool = {
     }
   }
 
+forcast_tool = {
+  "functionDeclarations" : {
+    "name" : "get_forcast",
+    "description" : "Gets the daily forecast for a city, starting today. Use for tomorrow or later.",
+    "parameters" : {
+      "type" : "object",
+      "properties" : {
+        "city" : {
+          "type" : "string",
+          "description" : "The city or province, e.g. Phnom Penh or Banteay Meanchey"
+        }
+      },
+      "required" : ["city"]
+    }
+  }
+}
+
+functions ={"get_weather" : get_weather, "get_forcast" : get_forcast}
+
 class ChatRequest(BaseModel):
   message: str = Field(max_length=200)
   history: list = Field(default=[], max_length=10)
@@ -51,7 +71,7 @@ def home():
 
 def ask_sky(body):
   try:
-    response = requests.post(url, headers={"x-goog-api-key" : api_key}, json=body, timeout=10)
+    response = requests.post(url, headers={"x-goog-api-key" : api_key}, json=body, timeout=60)
   except requests.RequestException as e:
     print("Sky network error: ", e)
     raise HTTPException(status_code=502, detail="AI Service errors!")
@@ -63,7 +83,7 @@ def ask_sky(body):
 def run_function(call):
   print("FUNCTION CALL: ", call["name"], call["args"])
   try:
-    result = get_weather(**call["args"])
+    result = functions[call["name"]](**call["args"])
   except requests.RequestException as e:
     print("Weather function error: ", e)
     result = {"Error: " : "Weather function error!"}
@@ -79,7 +99,7 @@ def chat(request: ChatRequest):
     "contents" : contents,
     # SYSTEM_INSTRUCTION: Show about AI Behavior
     "system_instruction" : {"parts" : [{"text" : system_text}]},
-    "tools" : [weather_tool]
+    "tools" : [weather_tool, forcast_tool]
   }
 
   for _ in range(5):
