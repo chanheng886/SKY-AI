@@ -1,13 +1,14 @@
 import os
 import requests
 from dotenv import load_dotenv
-from fastapi import HTTPException, FastAPI
+from fastapi import HTTPException, FastAPI, Depends
 from pydantic import BaseModel, Field
 from fastapi.responses import FileResponse
 from pathlib import Path
 from fastapi.middleware.cors import CORSMiddleware
 from weather import get_weather
 from get_forcast import get_forcast
+from limiter import limit
 import json
 
 load_dotenv()
@@ -94,7 +95,7 @@ def run_function(call):
   return{"functionResponse" : {"name" : call["name"], "id" : call["id"], "response" : result}}
 
 
-@app.post("/chat")
+@app.post("/chat", dependencies=[Depends(limit)])
 def chat(request: ChatRequest):
   contents = request.history + [{"role" : "user", "parts" : [{"text" : request.message}]}]
   body = {
